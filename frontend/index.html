@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoDPI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="shadcn-app">
+    <!-- Header -->
+    <header class="shadcn-header" data-wails-drag>
+      <div class="header-left">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <span class="brand-title">GoDPI</span>
+        <span class="badge-outline">v1.0.0</span>
+      </div>
+
+      <!-- Navigation Tabs (shadcn TabsList) -->
+      <div class="tabs-list">
+        <button class="tab-trigger active" data-tab="dashboard" id="tab-dashboard-btn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="tab-trigger" data-tab="settings" id="tab-settings-btn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          Settings
+        </button>
+        <button class="tab-trigger" data-tab="logs" id="tab-logs-btn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+          Logs
+        </button>
+        <button class="tab-trigger" data-tab="about" id="tab-about-btn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          About
+        </button>
+      </div>
+
+      <!-- Status Indicator -->
+      <div class="status-pill" id="header-status-pill">
+        <span class="status-indicator-dot" id="status-dot"></span>
+        <span class="status-indicator-text" id="header-status-text">Disconnected</span>
+      </div>
+    </header>
+
+    <!-- Main Body Content -->
+    <main class="shadcn-content">
+      <!-- 1. OVERVIEW / DASHBOARD -->
+      <section class="tab-pane active" id="view-dashboard">
+        <!-- Hero Status Card -->
+        <div class="card hero-panel">
+          <div class="hero-header">
+            <div>
+              <h2 class="hero-title" id="conn-title">DPI Protection Inactive</h2>
+              <p class="hero-desc" id="conn-subtitle">Packet fragmentation and DoH DNS resolver are idle.</p>
+            </div>
+            <span class="badge-status" id="badge-bypass-mode">Mode: CHUNKED</span>
+          </div>
+
+          <div class="power-toggle-area">
+            <button class="power-btn-shadcn" id="power-toggle-btn" aria-label="Toggle GoDPI">
+              <div class="power-btn-glow"></div>
+              <div class="power-btn-face">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                  <line x1="12" y1="2" x2="12" y2="12"></line>
+                </svg>
+              </div>
+            </button>
+            <div class="power-btn-caption" id="power-btn-label">Click to Connect</div>
+          </div>
+
+          <div class="hero-footer">
+            <div class="hero-stat-pill">
+              <span class="pill-label">Resolver</span>
+              <span class="pill-val" id="quick-dns-badge">Cloudflare DoH</span>
+            </div>
+            <div class="hero-stat-pill">
+              <span class="pill-label">Proxy Endpoint</span>
+              <span class="pill-val font-mono" id="stat-proxy-addr">127.0.0.1:8080</span>
+            </div>
+            <div class="hero-stat-pill">
+              <span class="pill-label">System Hook</span>
+              <span class="pill-val" id="quick-proxy-badge">Automatic</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Metric Cards in 2x2 or 4x1 grid -->
+        <div class="grid-metrics">
+          <div class="card metric-box">
+            <div class="metric-head">
+              <span class="metric-title">Bypassed Requests</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="text-zinc-500"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="metric-body">
+              <div class="metric-num font-mono" id="stat-total-reqs">0</div>
+              <p class="metric-sub">Packets evaded from DPI inspection</p>
+            </div>
+          </div>
+
+          <div class="card metric-box">
+            <div class="metric-head">
+              <span class="metric-title">Active Connections</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="text-zinc-500"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+            <div class="metric-body">
+              <div class="metric-num font-mono" id="stat-active-conn">0</div>
+              <p class="metric-sub">Current concurrent TCP streams</p>
+            </div>
+          </div>
+
+          <div class="card metric-box">
+            <div class="metric-head">
+              <span class="metric-title">Uptime</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="text-zinc-500"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="metric-body">
+              <div class="metric-num font-mono" id="stat-uptime">00:00:00</div>
+              <p class="metric-sub">Elapsed protection session time</p>
+            </div>
+          </div>
+
+          <div class="card metric-box">
+            <div class="metric-head">
+              <span class="metric-title">Protocol Status</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="text-zinc-500"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div class="metric-body">
+              <div class="metric-num text-sm font-medium" id="stat-protocol-status">TLS Fragmentation Ready</div>
+              <p class="metric-sub" id="stat-protocol-sub">Zero ping & native latency</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SETTINGS -->
+      <section class="tab-pane" id="view-settings">
+        <div class="settings-stack">
+          <!-- Card 1: Bypass Engine -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">DPI Bypass Engine</h3>
+              <p class="card-description">Configure packet slicing behavior and TCP fragmentation timing.</p>
+            </div>
+            <div class="card-content">
+              <div class="field-group">
+                <label for="cfg-mode" class="field-label">Evasion Mode</label>
+                <select id="cfg-mode" class="input-select">
+                  <option value="chunked">Chunked (Recommended — micro-segments ClientHello packets)</option>
+                  <option value="sni">SNI Split (Splits payload directly at TLS hostname index)</option>
+                  <option value="header">Header Split (Splits plain HTTP header lines)</option>
+                </select>
+              </div>
+
+              <div class="grid-2col">
+                <div class="field-group">
+                  <div class="slider-header">
+                    <label for="cfg-chunk-size" class="field-label">Chunk Size</label>
+                    <span class="slider-val font-mono" id="val-chunk-size">20 B</span>
+                  </div>
+                  <input type="range" id="cfg-chunk-size" min="1" max="100" value="20" class="input-range" />
+                </div>
+
+                <div class="field-group">
+                  <div class="slider-header">
+                    <label for="cfg-delay" class="field-label">Inter-packet Delay</label>
+                    <span class="slider-val font-mono" id="val-delay">2 ms</span>
+                  </div>
+                  <input type="range" id="cfg-delay" min="0" max="50" value="2" class="input-range" />
+                </div>
+              </div>
+
+              <div class="separator"></div>
+
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Fake Packet Evasion</div>
+                  <div class="switch-desc">Injects a decoy packet with low TTL to mislead deep packet inspection middleboxes.</div>
+                </div>
+                <label class="shadcn-switch">
+                  <input type="checkbox" id="cfg-fake" />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: DNS over HTTPS -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Encrypted DNS (DoH)</h3>
+              <p class="card-description">Query encrypted DNS servers to bypass ISP DNS poisoning and censorship.</p>
+            </div>
+            <div class="card-content">
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Enable DNS over HTTPS</div>
+                  <div class="switch-desc">Resolves domain names over encrypted HTTPS connection instead of cleartext system DNS.</div>
+                </div>
+                <label class="shadcn-switch">
+                  <input type="checkbox" id="cfg-enable-doh" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="field-group" id="doh-options-container">
+                <label class="field-label">DoH Provider Presets</label>
+                <div class="preset-group">
+                  <button type="button" class="preset-chip active" data-url="https://1.1.1.1/dns-query">Cloudflare (1.1.1.1)</button>
+                  <button type="button" class="preset-chip" data-url="https://dns.google/dns-query">Google (8.8.8.8)</button>
+                  <button type="button" class="preset-chip" data-url="https://dns.adguard-dns.com/dns-query">AdGuard (AdBlock)</button>
+                  <button type="button" class="preset-chip" data-url="https://dns.quad9.net/dns-query">Quad9 (Security)</button>
+                </div>
+                <input type="text" id="cfg-doh-url" class="input-text font-mono" value="https://1.1.1.1/dns-query" placeholder="Custom URL: https://..." />
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Network & System Integration -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Network & System Hook</h3>
+              <p class="card-description">Operating system proxy binding and startup behavior.</p>
+            </div>
+            <div class="card-content">
+              <div class="grid-2col">
+                <div class="field-group">
+                  <label for="cfg-host" class="field-label">Proxy Host</label>
+                  <input type="text" id="cfg-host" class="input-text font-mono" value="127.0.0.1" />
+                </div>
+                <div class="field-group">
+                  <label for="cfg-port" class="field-label">Proxy Port</label>
+                  <input type="number" id="cfg-port" class="input-text font-mono" value="8080" min="1024" max="65535" />
+                </div>
+              </div>
+
+              <div class="separator"></div>
+
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Auto System Proxy</div>
+                  <div class="switch-desc">Configures macOS & Windows network settings on start, and restores them cleanly on exit.</div>
+                </div>
+                <label class="shadcn-switch">
+                  <input type="checkbox" id="cfg-auto-proxy" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="switch-row">
+                <div>
+                  <div class="switch-title">Auto-Connect on Launch</div>
+                  <div class="switch-desc">Immediately activate protection when the desktop application opens.</div>
+                </div>
+                <label class="shadcn-switch">
+                  <input type="checkbox" id="cfg-auto-start" />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-footer">
+            <button class="btn-primary" id="save-settings-btn">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save Configuration
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. LIVE LOGS -->
+      <section class="tab-pane" id="view-logs">
+        <div class="logs-wrapper">
+          <div class="logs-action-bar">
+            <div class="search-input-box">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="search-icon"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="log-search-input" class="search-field" placeholder="Filter domain or event..." />
+            </div>
+
+            <div class="filter-chips">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip" data-filter="bypass">Bypass</button>
+              <button class="chip" data-filter="error">Errors</button>
+              <button class="chip" data-filter="system">System</button>
+            </div>
+
+            <div class="logs-right-tools">
+              <label class="checkbox-label">
+                <input type="checkbox" id="autoscroll-check" checked /> Auto-scroll
+              </label>
+              <button class="btn-ghost" id="clear-logs-btn" title="Clear Logs">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Console Window -->
+          <div class="terminal-card" id="logs-console">
+            <div class="log-line">
+              <span class="line-time">00:00:00</span>
+              <span class="tag-badge tag-system">SYSTEM</span>
+              <span class="line-target">[Core]</span>
+              <span class="line-message">GoDPI engine initialized. Standing by.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ABOUT -->
+      <section class="tab-pane" id="view-about">
+        <div class="about-stack">
+          <div class="card about-hero">
+            <div class="about-icon-box">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <h2 class="about-title">GoDPI Desktop</h2>
+            <p class="about-sub">Ultra-fast, driverless DPI evasion tool with native system proxy integration.</p>
+            <div class="about-meta">
+              <span class="badge-outline">Version 1.0.0</span>
+              <span class="badge-outline">macOS & Windows Native</span>
+              <span class="badge-outline">MIT License</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Architecture Highlights</h3>
+            </div>
+            <div class="card-content">
+              <div class="info-row">
+                <div class="info-bullet">⚡</div>
+                <div>
+                  <div class="info-title">Zero Speed / Latency Loss</div>
+                  <div class="info-text">Unlike slow VPN tunnels, GoDPI establishes direct connections to servers without routing through intermediate hops.</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <div class="info-bullet">🛡️</div>
+                <div>
+                  <div class="info-title">Driverless & Userland Operation</div>
+                  <div class="info-text">Runs cleanly without kernel extensions or WinDivert drivers.</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <div class="info-bullet">🧩</div>
+                <div>
+                  <div class="info-title">Smart SNI & Chunk Fragmentation</div>
+                  <div class="info-text">Fragments TLS ClientHello packets into evasive chunks that ISP DPI firewalls cannot inspect.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">☕ Support the Project</h3>
+              <p class="card-description">If GoDPI helps you access unrestricted internet, feel free to buy a coffee:</p>
+            </div>
+            <div class="card-content">
+              <div class="wallet-box">
+                <div class="wallet-label">TRC20 (USDT / TRX)</div>
+                <div class="wallet-row">
+                  <code class="wallet-addr font-mono" id="crypto-addr">TF8JLjEBNSYppsGpRBs9tW2nUqb1jjmJPS</code>
+                  <button class="btn-secondary btn-sm" id="copy-crypto-btn">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    Copy
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div class="shadcn-toast" id="app-toast">Configuration Saved</div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

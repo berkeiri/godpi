@@ -24,16 +24,29 @@ var bufPool = sync.Pool{
 	},
 }
 
+// Stats holds real-time proxy traffic statistics.
+type Stats struct {
+	TotalRequests     int64     `json:"totalRequests"`
+	BypassedTLS       int64     `json:"bypassedTLS"`
+	BypassedHTTP      int64     `json:"bypassedHTTP"`
+	ActiveConnections int64     `json:"activeConnections"`
+	LastActivity      time.Time `json:"lastActivity"`
+}
+
 // Server is the high-performance DPI-evasion proxy server.
 type Server struct {
-	Addr       string
-	Resolver   *doh.Resolver
-	DPIOpts    dpi.Options
-	listener   net.Listener
-	ctx        context.Context
-	cancel     context.CancelFunc
-	wg         sync.WaitGroup
+	Addr        string
+	Resolver    *doh.Resolver
+	DPIOpts     dpi.Options
+	listener    net.Listener
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
 	DialTimeout time.Duration
+
+	statsMu sync.RWMutex
+	stats   Stats
+	OnEvent func(eventType string, target string, message string)
 }
 
 // NewServer creates a new proxy server instance.
@@ -47,6 +60,52 @@ func NewServer(addr string, resolver *doh.Resolver, dpiOpts dpi.Options) *Server
 		cancel:      cancel,
 		DialTimeout: 6 * time.Second,
 	}
+}
+
+// GetStats returns a snapshot of proxy traffic metrics.
+func (s *Server) GetStats() Stats {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	return s.stats
+}
+
+func (s *Server) emitEvent(eventType, target, message string) {
+	if s.OnEvent != nil {
+		s.OnEvent(eventType, target, message)
+	}
+}
+
+func (s *Server) incTotal() {
+	s.statsMu.Lock()
+	s.stats.TotalRequests++
+	s.stats.LastActivity = time.Now()
+	s.statsMu.Unlock()
+}
+
+func (s *Server) incTLS() {
+	s.statsMu.Lock()
+	s.stats.BypassedTLS++
+	s.statsMu.Unlock()
+}
+
+func (s *Server) incHTTP() {
+	s.statsMu.Lock()
+	s.stats.BypassedHTTP++
+	s.statsMu.Unlock()
+}
+
+func (s *Server) incActive() {
+	s.statsMu.Lock()
+	s.stats.ActiveConnections++
+	s.statsMu.Unlock()
+}
+
+func (s *Server) decActive() {
+	s.statsMu.Lock()
+	if s.stats.ActiveConnections > 0 {
+		s.stats.ActiveConnections--
+	}
+	s.statsMu.Unlock()
 }
 
 // Start begins listening and serving connections.
@@ -91,6 +150,8 @@ func (s *Server) Close() error {
 
 func (s *Server) handleConnection(clientConn net.Conn) {
 	defer clientConn.Close()
+	s.incActive()
+	defer s.decActive()
 
 	// Read initial request with timeout
 	_ = clientConn.SetReadDeadline(time.Now().Add(10 * time.Second))
@@ -101,6 +162,8 @@ func (s *Server) handleConnection(clientConn net.Conn) {
 		return
 	}
 	_ = clientConn.SetReadDeadline(time.Time{}) // Reset deadline
+
+	s.incTotal()
 
 	if req.Method == http.MethodConnect {
 		s.handleConnect(clientConn, reader, req)
@@ -127,6 +190,7 @@ func (s *Server) handleConnect(clientConn net.Conn, clientReader *bufio.Reader, 
 	ip, err := s.Resolver.Resolve(ctx, host)
 	if err != nil {
 		log.Printf("[-] DNS resolution failed for %s: %v", host, err)
+		s.emitEvent("dns_error", host, fmt.Sprintf("DNS failed: %v", err))
 		_, _ = clientConn.Write([]byte("HTTP/1.1 502 Bad Gateway\r\n\r\n"))
 		return
 	}
@@ -135,6 +199,7 @@ func (s *Server) handleConnect(clientConn net.Conn, clientReader *bufio.Reader, 
 	remoteConn, err := net.DialTimeout("tcp", targetAddr, s.DialTimeout)
 	if err != nil {
 		log.Printf("[-] Dial failed to %s (%s): %v", host, targetAddr, err)
+		s.emitEvent("dial_error", host, fmt.Sprintf("Dial failed: %v", err))
 		_, _ = clientConn.Write([]byte("HTTP/1.1 504 Gateway Timeout\r\n\r\n"))
 		return
 	}
@@ -167,12 +232,17 @@ func (s *Server) handleConnect(clientConn net.Conn, clientReader *bufio.Reader, 
 
 	// Check if initialData is TLS ClientHello
 	if n >= 5 && initialData[0] == dpi.TLSRecordHandshake {
+		targetName := host
 		info, parseErr := dpi.ParseClientHello(initialData)
 		if parseErr == nil && info.ServerName != "" {
+			targetName = info.ServerName
 			log.Printf("[DPI-BYPASS] TLS Handshake -> %s (split applied)", info.ServerName)
 		} else {
 			log.Printf("[DPI-BYPASS] TLS Handshake -> %s (split applied)", host)
 		}
+
+		s.incTLS()
+		s.emitEvent("bypass_tls", targetName, "TLS SNI fragmentation applied")
 
 		// Apply packet fragmentation / evasion
 		if err := dpi.SplitAndSendTLS(remoteConn, initialData, s.DPIOpts); err != nil {
@@ -181,6 +251,8 @@ func (s *Server) handleConnect(clientConn net.Conn, clientReader *bufio.Reader, 
 		}
 	} else if dpi.IsHTTP(initialData) {
 		log.Printf("[DPI-BYPASS] Plain HTTP -> %s (header manipulation applied)", host)
+		s.incHTTP()
+		s.emitEvent("bypass_http", host, "HTTP header evasion applied")
 		if err := dpi.SplitAndSendHTTP(remoteConn, initialData, s.DPIOpts); err != nil {
 			return
 		}

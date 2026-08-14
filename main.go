@@ -1,6 +1,7 @@
 package main
 
 import (
+	"embed"
 	"flag"
 	"fmt"
 	"log"
@@ -11,11 +12,20 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
+
 	"godpi/pkg/doh"
 	"godpi/pkg/dpi"
 	"godpi/pkg/proxy"
 	"godpi/pkg/sysproxy"
 )
+
+//go:embed all:frontend/dist
+var assets embed.FS
 
 const (
 	Version = "1.0.0"
@@ -32,6 +42,7 @@ const (
 )
 
 func main() {
+	cliMode := flag.Bool("cli", false, "Run in command-line interface (CLI) mode without GUI")
 	host := flag.String("host", "127.0.0.1", "Proxy listen address")
 	port := flag.Int("port", 8080, "Proxy listen port")
 	dohURL := flag.String("dns", "https://1.1.1.1/dns-query", "DoH provider URL (Cloudflare/Google)")
@@ -51,47 +62,99 @@ func main() {
 		return
 	}
 
+	// If CLI flag was given or CLI parameters explicitly provided, run CLI mode
+	if *cliMode {
+		runCLI(*host, *port, *dohURL, *noDoH, *autoProxy, *modeStr, *splitOffset, *chunkSize, *delayMs, *fakePacket)
+		return
+	}
+
+	// Launch GUI Desktop Application by default
+	runGUI()
+}
+
+func runGUI() {
+	app := NewApp()
+
+	err := wails.Run(&options.App{
+		Title:     "GoDPI - DPI Bypass Tool",
+		Width:     920,
+		Height:    680,
+		MinWidth:  780,
+		MinHeight: 580,
+		AssetServer: &assetserver.Options{
+			Assets: assets,
+		},
+		BackgroundColour: &options.RGBA{R: 9, G: 13, B: 22, A: 1},
+		OnStartup:        app.startup,
+		OnShutdown:       app.shutdown,
+		Bind: []interface{}{
+			app,
+		},
+		Mac: &mac.Options{
+			TitleBar:             mac.TitleBarDefault(),
+			Appearance:           mac.NSAppearanceNameDarkAqua,
+			WebviewIsTransparent: false,
+			WindowIsTranslucent:  false,
+			About: &mac.AboutInfo{
+				Title:   "GoDPI",
+				Message: "GoDPI v1.0.0 - Next-Gen DPI Bypass Tool",
+			},
+		},
+		Windows: &windows.Options{
+			WebviewIsTransparent: false,
+			WindowIsTranslucent:  false,
+			BackdropType:         windows.Mica,
+			Theme:                windows.Dark,
+		},
+	})
+
+	if err != nil {
+		log.Fatalf("Error running GUI: %v", err)
+	}
+}
+
+func runCLI(host string, port int, dohURL string, noDoH bool, autoProxy bool, modeStr string, splitOffset int, chunkSize int, delayMs int, fakePacket bool) {
 	fmt.Printf(Banner, Version, runtime.GOOS, runtime.GOARCH)
 	fmt.Println("------------------------------------------------------------")
-	fmt.Printf("[*] Proxy Address      : %s:%d\n", *host, *port)
-	if *noDoH {
+	fmt.Printf("[*] Proxy Address      : %s:%d\n", host, port)
+	if noDoH {
 		fmt.Println("[*] DNS Resolution     : System DNS")
 	} else {
-		fmt.Printf("[*] DNS over HTTPS     : %s\n", *dohURL)
+		fmt.Printf("[*] DNS over HTTPS     : %s\n", dohURL)
 	}
-	fmt.Printf("[*] DPI Bypass Mode    : %s (Delay: %dms)\n", *modeStr, *delayMs)
-	if *splitOffset > 0 {
-		fmt.Printf("[*] Split Offset       : %d bytes\n", *splitOffset)
+	fmt.Printf("[*] DPI Bypass Mode    : %s (Delay: %dms)\n", modeStr, delayMs)
+	if splitOffset > 0 {
+		fmt.Printf("[*] Split Offset       : %d bytes\n", splitOffset)
 	}
-	if *fakePacket {
+	if fakePacket {
 		fmt.Println("[*] Fake Packet Evasion: Enabled")
 	}
-	fmt.Printf("[*] Auto System Proxy  : %v\n", *autoProxy)
+	fmt.Printf("[*] Auto System Proxy  : %v\n", autoProxy)
 	fmt.Println("------------------------------------------------------------")
 
 	// Configure DPI options
 	dpiOpts := dpi.DefaultOptions()
-	switch *modeStr {
+	switch modeStr {
 	case "header":
 		dpiOpts.Mode = dpi.ModeHeaderSplit
 	case "chunked":
 		dpiOpts.Mode = dpi.ModeChunked
-		dpiOpts.ChunkSize = *chunkSize
+		dpiOpts.ChunkSize = chunkSize
 	default:
 		dpiOpts.Mode = dpi.ModeSNISplit
 	}
-	dpiOpts.SplitOffset = *splitOffset
-	dpiOpts.Delay = time.Duration(*delayMs) * time.Millisecond
-	dpiOpts.FakePacket = *fakePacket
+	dpiOpts.SplitOffset = splitOffset
+	dpiOpts.Delay = time.Duration(delayMs) * time.Millisecond
+	dpiOpts.FakePacket = fakePacket
 
 	// Initialize DoH resolver
-	resolver := doh.NewResolver(*dohURL, !*noDoH)
+	resolver := doh.NewResolver(dohURL, !noDoH)
 
 	// Initialize system proxy manager
 	sysProxyMgr := sysproxy.New()
 
 	// Initialize proxy server
-	addr := net.JoinHostPort(*host, fmt.Sprintf("%d", *port))
+	addr := net.JoinHostPort(host, fmt.Sprintf("%d", port))
 	server := proxy.NewServer(addr, resolver, dpiOpts)
 
 	// Set up graceful shutdown channel
@@ -102,7 +165,7 @@ func main() {
 		<-sigChan
 		fmt.Println("\n[*] Shutting down...")
 
-		if *autoProxy {
+		if autoProxy {
 			if err := sysProxyMgr.Disable(); err != nil {
 				log.Printf("[-] Failed to restore system proxy: %v", err)
 			}
@@ -114,10 +177,10 @@ func main() {
 	}()
 
 	// Enable system proxy if requested
-	if *autoProxy {
-		if err := sysProxyMgr.Enable(*host, *port); err != nil {
+	if autoProxy {
+		if err := sysProxyMgr.Enable(host, port); err != nil {
 			log.Printf("[!] Warning: Could not set system proxy automatically: %v", err)
-			log.Printf("[!] You can configure your browser/system proxy manually to %s:%d", *host, *port)
+			log.Printf("[!] You can configure your browser/system proxy manually to %s:%d", host, port)
 		} else {
 			fmt.Println("[+] System proxy successfully configured.")
 		}

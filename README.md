@@ -9,14 +9,15 @@
   ╚═════╝  ╚═════╝ ╚═════╝ ╚═╝     ╚═╝
 ```
 
-# GoDPI
+# GoDPI Desktop
 
-**Ultra-fast, driverless, cross-platform GoodbyeDPI alternative for macOS, Windows & Linux.**  
-*Sürücüsüz, sıfır hız/ping kaybı ile çalışan yeni nesil DPI ve sansür atlatma aracı.*
+**Ultra-fast, driverless, native GUI DPI & Censorship Evasion Tool for macOS & Windows.**  
+*Sürücüsüz, sıfır hız/ping kaybı ile çalışan, modern grafik arayüzlü (GUI) DPI ve sansür atlatma masaüstü uygulaması.*
 
 [![Go Version](https://img.shields.io/badge/Go-1.21%2B-00ADD8?style=flat&logo=go)](https://golang.org)
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-brightgreen)](#)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![GUI Ready](https://img.shields.io/badge/GUI-Native%20Desktop-purple)](#)
 [![No Driver Needed](https://img.shields.io/badge/Driver-Not%20Required-orange)](#)
 
 [English](#-english) • [Türkçe](#-türkçe) • [☕ Destek Ol](#-destek-ol--buy-me-a-coffee)
@@ -28,46 +29,54 @@
 ## 🇹🇷 Türkçe
 
 ### 🎯 GoDPI Nedir?
-**GoDPI**, internet servis sağlayıcılarının (ISS) uyguladığı **DPI (Derin Paket İnceleme)** ve **DNS engellerini** aşmak için geliştirilmiş açık kaynaklı, bağımsız bir araçtır.
+**GoDPI**, internet servis sağlayıcılarının (ISS) uyguladığı **DPI (Derin Paket İnceleme)** ve **DNS engellerini** aşmak için geliştirilmiş modern, grafik arayüzlü ve sürücüsüz bir masaüstü uygulamasıdır.
+
+Terminal/SSH pencereleriyle uğraşmadan, tek tıkla doğrudan açılır ve sistem proxy'sini otomatik yönetir.
 
 VPN **değildir**; trafiğinizi yurt dışına taşımaz. Bu sayede **hızınızı düşürmez ve pinginizi artırmaz**. Paketleri yerelde (bilgisayarınızdan çıkarken) DPI filtrelerinin analiz edemeyeceği mikro-parçalara ayırarak doğrudan hedef sunucuya iletir.
 
 ---
 
-### 🖱️ Hızlı Başlangıç (Çift Tıkla Çalıştır)
+### 🖥️ Masaüstü Uygulaması Olarak Kullanım
 
-Terminal komutlarıyla uğraşmak istemiyorsanız:
-
-#### 🍏 macOS (Apple Silicon & Intel)
-1. Klasördeki **`GoDPI.command`** dosyasına veya `dist/GoDPI.app` uygulamasına **çift tıklayın**.
-2. Sistem proxy'si otomatik açılır ve sansürsüz internet aktif olur.
-3. Kapatmak için açılan pencereyi kapatmanız veya `Ctrl + C` yapmanız yeterlidir.
+#### 🍏 macOS (Apple Silicon M1/M2/M3/M4 ve Intel)
+1. `dist/` klasöründeki **`GoDPI.app`** uygulamasına veya **`GoDPI-macOS-Universal.zip`** arşivini çıkartıp çift tıklayın.
+2. Terminal açılmaz, doğrudan modern kontrol paneli açılır.
+3. Büyük **Güç Butonuna** basarak DPI korumasını aktif edin.
+4. Kapatmak için uygulamadan çıkmanız yeterlidir; sistem proxy'si temizlenir.
 
 #### 🪟 Windows (64-bit)
-1. Klasördeki **`GoDPI.bat`** veya `dist/godpi-windows-amd64.exe` dosyasına **çift tıklayın**.
-2. Windows Internet ayarları otomatik olarak devreye girer.
+1. `dist/` klasöründeki **`GoDPI.exe`** dosyasına çift tıklayın.
+2. Siyah CMD/Terminal penceresi açılmaz; doğrudan modern grafik arayüz başlar.
+3. Tek tıkla korumayı başlatıp durdurabilirsiniz.
 
 ---
 
 ### ✨ Öne Çıkan Özellikler
 
+- 🖥️ **Modern Masaüstü Arayüzü (GUI):** Siyah terminal/komut satırı olmadan tek tıkla çalışan modern kontrol paneli.
 - ⚡ **Sıfır Hız/Ping Kaybı:** Doğrudan bağlantı kurar, VPN sunucusu darboğazı yaşatmaz.
 - 🛡️ **Sürücüsüz Çalışma:** Windows'ta `WinDivert` gibi çekirdek sürücüleri gerektirmez, macOS'ta doğrudan çalışır.
 - 🧩 **Akıllı TLS/SNI Parçalama:** TLS `ClientHello` paketlerini mikro-segmentlere bölerek DPI duvarını yanıltır.
-- 🔒 **DNS over HTTPS (DoH):** Cloudflare (`1.1.1.1`) ve Google (`8.8.8.8`) üzerinden şifreli DNS sorgusu yaparak DNS zehirlemelerini önler.
+- 🔒 **DNS over HTTPS (DoH):** Cloudflare (`1.1.1.1`), Google (`8.8.8.8`) ve AdGuard üzerinden şifreli DNS sorgusu yaparak DNS zehirlemelerini önler.
 - 🔄 **Otomatik Sistem Proxy:** Başlatıldığında sistem proxy'sini açar, kapandığında temizleyerek eski haline getirir.
-- 🪶 **Ultra Hafif:** Yalnızca ~10-15 MB RAM tüketir, pil ömrünü etkilemez.
+- 📊 **Canlı İstatistik ve Loglar:** Bypassed edilen paket sayısını, anlık aktif bağlantıları ve logları görsel olarak takip edin.
 
 ---
 
-### ⚙️ Komut Satırı Seçenekleri (CLI)
+### ⚙️ Komut Satırı / Sunucu Modu (CLI)
+
+Geliştiriciler veya sunucular için headless CLI modu:
 
 ```bash
 # macOS
-./dist/godpi-darwin-arm64 [seçenekler]
+./dist/godpi-cli-darwin-arm64 -cli
 
 # Windows
-godpi-windows-amd64.exe [seçenekler]
+godpi-cli-windows-amd64.exe -cli
+
+# Linux
+./dist/godpi-cli-linux-amd64 -cli
 ```
 
 | Parametre | Varsayılan | Açıklama |
@@ -81,16 +90,6 @@ godpi-windows-amd64.exe [seçenekler]
 | `-delay` | `2` | Parçalar arası bekleme süresi (ms) |
 | `-chunk-size` | `20` | Parça büyüklüğü (byte) |
 | `-fake` | `false` | Sahte paket enjeksiyonunu aktif eder |
-
----
-
-### ❓ Sıkça Sorulan Sorular (SSS)
-
-**1. GoDPI açıkken internet hızım yavaşlar mı?**  
-Hayır. GoDPI bir VPN olmadığı için trafiğinizi uzak bir sunucuya göndermez, doğrudan web sitelerine bağlanırsınız.
-
-**2. Programı kapattığımda internetim kesilir mi?**  
-Hayır. Program kapatıldığında (`Ctrl+C` veya pencere kapatıldığında) macOS ve Windows üzerindeki proxy ayarlarını otomatik olarak eski haline döndürür.
 
 ---
 
@@ -115,61 +114,28 @@ TRC20: TF8JLjEBNSYppsGpRBs9tW2nUqb1jjmJPS
 ## 🇬🇧 English
 
 ### 🎯 What is GoDPI?
-**GoDPI** is an open-source, lightweight, cross-platform DPI (Deep Packet Inspection) evasion tool and GoodbyeDPI alternative for macOS, Windows, and Linux.
+**GoDPI** is a native cross-platform GUI desktop application and driverless DPI (Deep Packet Inspection) evasion tool for macOS and Windows.
 
-It is **NOT a VPN**. It doesn't route your traffic through intermediate remote servers. Instead, it runs locally on your machine, intercepting outgoing TLS/HTTPS requests and slicing `ClientHello` packets into micro-fragments that DPI middleboxes cannot inspect or block.
+It is **NOT a VPN**. It runs locally on your machine, slicing `ClientHello` packets into micro-fragments that DPI middleboxes cannot inspect or block, with **zero speed or latency loss**.
 
 ---
 
-### 🖱️ Quick Start (1-Click Launch)
+### 🖱️ Quick Start
 
-#### 🍏 macOS
-Double-click **`GoDPI.command`** or open `dist/GoDPI.app`.
+#### 🍏 macOS (Apple Silicon & Intel)
+Double-click `dist/GoDPI.app` or unzip `dist/GoDPI-macOS-Universal.zip`.
 
 #### 🪟 Windows
-Double-click **`GoDPI.bat`** or run `dist/godpi-windows-amd64.exe`.
-
----
-
-### ✨ Features
-- 🚀 **Zero Latency / Native Speed:** Direct peer-to-peer connection to servers.
-- 🔌 **No Kernel Drivers Required:** Works completely in userland without drivers (`WinDivert` etc.).
-- 🛡️ **TLS SNI Fragmentation:** Slices `ClientHello` packets to defeat stateful ISP censorship filters.
-- 🌐 **Built-in DNS over HTTPS (DoH):** Queries Cloudflare / Google DoH to bypass DNS hijacking.
-- 🎛️ **Auto System Proxy:** Enables system proxy on startup, cleanly restores on exit (`SIGINT`/`SIGTERM`).
-- 🪶 **Minimal Footprint:** ~10-15 MB RAM usage, single standalone static binary.
+Double-click `dist/GoDPI.exe`. No command prompt window is launched.
 
 ---
 
 ### 🛠️ Building from Source
 
 ```bash
-# Clone the repository
-git clone https://github.com/berkeiri/godpi.git
-cd godpi
-
-# Build for current OS
-go build -o godpi .
-
-# Build for all platforms (macOS ARM/Intel, Windows, Linux)
+# Build frontend and desktop GUI apps for macOS and Windows
 ./build.sh
 ```
-
----
-
-### ☕ Support / Donate
-
-If GoDPI helped you bypass censorship and you'd like to support ongoing development:
-
-- **USDT / TRX (TRC20):**
-```text
-TF8JLjEBNSYppsGpRBs9tW2nUqb1jjmJPS
-```
-
----
-
-## 📜 Disclaimer / Yasal Uyarı
-This tool is intended for educational, privacy, and research purposes to analyze network protocols and test DPI resilience. Users are responsible for complying with their local laws and regulations.
 
 ---
 
