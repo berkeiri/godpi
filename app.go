@@ -141,6 +141,12 @@ func (a *App) shutdown(ctx context.Context) {
 	_ = a.StopProxy()
 }
 
+// beforeClose is called right before window closes
+func (a *App) beforeClose(ctx context.Context) (prevent bool) {
+	_ = a.StopProxy()
+	return false
+}
+
 func (a *App) loadConfig() {
 	data, err := os.ReadFile(a.configPath)
 	if err == nil {

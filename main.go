@@ -87,6 +87,7 @@ func runGUI() {
 		BackgroundColour: &options.RGBA{R: 9, G: 13, B: 22, A: 1},
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
+		OnBeforeClose:    app.beforeClose,
 		Bind: []interface{}{
 			app,
 		},
