@@ -43,6 +43,7 @@ const (
 
 func main() {
 	cliMode := flag.Bool("cli", false, "Run in command-line interface (CLI) mode without GUI")
+	restoreProxy := flag.Bool("restore", false, "Emergency restore and disable all system proxy settings")
 	host := flag.String("host", "127.0.0.1", "Proxy listen address")
 	port := flag.Int("port", 8080, "Proxy listen port")
 	dohURL := flag.String("dns", "https://1.1.1.1/dns-query", "DoH provider URL (Cloudflare/Google)")
@@ -62,6 +63,16 @@ func main() {
 		return
 	}
 
+	// Emergency proxy reset flag
+	if *restoreProxy {
+		sysProxyMgr := sysproxy.New()
+		if err := sysProxyMgr.Disable(); err != nil {
+			log.Fatalf("[-] Failed to restore system proxy: %v", err)
+		}
+		fmt.Println("[+] System proxy settings successfully restored and disabled.")
+		return
+	}
+
 	// If CLI flag was given or CLI parameters explicitly provided, run CLI mode
 	if *cliMode {
 		runCLI(*host, *port, *dohURL, *noDoH, *autoProxy, *modeStr, *splitOffset, *chunkSize, *delayMs, *fakePacket)
@@ -74,6 +85,23 @@ func main() {
 
 func runGUI() {
 	app := NewApp()
+
+	// Guarantee cleanup on exit or panic
+	defer func() {
+		_ = app.StopProxy()
+		_ = sysproxy.New().Disable()
+	}()
+
+	// Capture termination signals (Ctrl+C in terminal, SIGTERM, SIGHUP, SIGQUIT)
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
+	go func() {
+		<-sigChan
+		log.Println("[*] Termination signal received. Restoring system network proxy...")
+		_ = app.StopProxy()
+		_ = sysproxy.New().Disable()
+		os.Exit(0)
+	}()
 
 	err := wails.Run(&options.App{
 		Title:     "GoDPI - DPI Bypass Tool",
@@ -154,17 +182,24 @@ func runCLI(host string, port int, dohURL string, noDoH bool, autoProxy bool, mo
 	// Initialize system proxy manager
 	sysProxyMgr := sysproxy.New()
 
+	// Guarantee cleanup on exit
+	defer func() {
+		if autoProxy {
+			_ = sysProxyMgr.Disable()
+		}
+	}()
+
 	// Initialize proxy server
 	addr := net.JoinHostPort(host, fmt.Sprintf("%d", port))
 	server := proxy.NewServer(addr, resolver, dpiOpts)
 
 	// Set up graceful shutdown channel
 	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 
 	go func() {
 		<-sigChan
-		fmt.Println("\n[*] Shutting down...")
+		fmt.Println("\n[*] Shutting down and restoring network settings...")
 
 		if autoProxy {
 			if err := sysProxyMgr.Disable(); err != nil {

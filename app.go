@@ -109,8 +109,13 @@ func (a *App) startup(ctx context.Context) {
 
 	if a.config.AutoStart {
 		go func() {
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(300 * time.Millisecond)
 			_, _ = a.StartProxy(a.config)
+		}()
+	} else {
+		// Clean up any stale leftover proxy settings from a previous crash or abnormal exit
+		go func() {
+			_ = a.sysProxy.Disable()
 		}()
 	}
 
@@ -139,11 +144,13 @@ func (a *App) shutdown(ctx context.Context) {
 		close(a.stopTicker)
 	}
 	_ = a.StopProxy()
+	_ = a.sysProxy.Disable()
 }
 
 // beforeClose is called right before window closes
 func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 	_ = a.StopProxy()
+	_ = a.sysProxy.Disable()
 	return false
 }
 
@@ -272,13 +279,8 @@ func (a *App) StartProxy(cfg AppConfig) (AppStatus, error) {
 // StopProxy stops the proxy engine and restores system settings
 func (a *App) StopProxy() error {
 	a.mu.Lock()
-	if !a.isRunning {
-		a.mu.Unlock()
-		return nil
-	}
-
 	server := a.server
-	autoProxy := a.config.AutoProxy
+	wasRunning := a.isRunning
 	a.isRunning = false
 	a.server = nil
 	a.mu.Unlock()
@@ -287,20 +289,33 @@ func (a *App) StopProxy() error {
 		_ = server.Close()
 	}
 
-	if autoProxy {
-		if err := a.sysProxy.Disable(); err != nil {
-			a.addLog("error", "System Proxy", fmt.Sprintf("Failed to restore system proxy: %v", err))
-		} else {
-			a.addLog("info", "System Proxy", "System proxy restored cleanly")
-		}
+	// Always restore system proxy settings when stopping to ensure internet is never blocked
+	if err := a.sysProxy.Disable(); err != nil {
+		a.addLog("error", "System Proxy", fmt.Sprintf("Failed to restore system proxy: %v", err))
+	} else if wasRunning {
+		a.addLog("info", "System Proxy", "System proxy restored cleanly")
 	}
 
-	a.addLog("info", "Proxy", "GoDPI protection stopped")
+	if wasRunning {
+		a.addLog("info", "Proxy", "GoDPI protection stopped")
+	}
 
 	if a.ctx != nil {
 		runtime.EventsEmit(a.ctx, "status-updated", a.GetStatus())
 	}
 
+	return nil
+}
+
+// RestoreNetwork explicitly restores and disables all system proxy settings
+func (a *App) RestoreNetwork() error {
+	_ = a.StopProxy()
+	err := a.sysProxy.Disable()
+	if err != nil {
+		a.addLog("error", "System Proxy", fmt.Sprintf("Failed to restore proxy: %v", err))
+		return err
+	}
+	a.addLog("success", "System Proxy", "System network proxy settings successfully restored")
 	return nil
 }
 

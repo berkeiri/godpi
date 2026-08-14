@@ -277,6 +277,29 @@ function setupSettingsUI() {
     }
   });
 
+  // Restore Network Settings
+  const restoreNetworkBtn = document.getElementById('restore-network-btn');
+  if (restoreNetworkBtn) {
+    restoreNetworkBtn.addEventListener('click', async () => {
+      restoreNetworkBtn.disabled = true;
+      try {
+        if (window.go && window.go.main && window.go.main.App) {
+          await window.go.main.App.RestoreNetwork();
+          const status = await window.go.main.App.GetStatus();
+          updateStatusUI(status);
+        } else {
+          currentStatus.isRunning = false;
+          updateStatusUI(currentStatus);
+        }
+        showToast('Network settings restored cleanly');
+      } catch (err) {
+        showToast('Error restoring network: ' + err);
+      } finally {
+        restoreNetworkBtn.disabled = false;
+      }
+    });
+  }
+
   // Copy Crypto Address
   copyCryptoBtn.addEventListener('click', () => {
     const addr = document.getElementById('crypto-addr').textContent;

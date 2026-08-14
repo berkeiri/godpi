@@ -13,6 +13,8 @@ export function GetStats():Promise<proxy.Stats>;
 
 export function GetStatus():Promise<main.AppStatus>;
 
+export function RestoreNetwork():Promise<void>;
+
 export function SaveConfig(arg1:main.AppConfig):Promise<void>;
 
 export function StartProxy(arg1:main.AppConfig):Promise<main.AppStatus>;
